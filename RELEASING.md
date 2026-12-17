@@ -11,9 +11,9 @@ short-lived NuGet API key. No API key is stored anywhere.
 1. **GitHub environment.** In this repository: Settings, Environments, New
    environment, name `nuget`. Optionally add required reviewers and limit it
    to tags matching `v*`.
-2. **Environment secret.** In the `nuget` environment add the secret
-   `NUGET_USER`: the NuGet.org profile name (not the email) of the account
-   that owns the packages. It is a user name, not a credential.
+2. **Repository variable.** Under Settings, Secrets and variables, Actions,
+   Variables, add `NUGET_USER`: the NuGet.org profile name (not the email)
+   of the account that owns the packages. It is a user name, not a credential.
 3. **NuGet trusted publishing policy.** Signed in to NuGet.org as that
    account, open the account menu, Trusted Publishing, "Add" and enter:
 
