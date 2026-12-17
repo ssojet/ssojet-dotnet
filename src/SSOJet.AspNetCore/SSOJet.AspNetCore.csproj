@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <RootNamespace>SSOJet.AspNetCore</RootNamespace>
+    <PackageId>SSOJet.AspNetCore</PackageId>
+    <Description>SSOJet sign-in for ASP.NET Core: the built-in OpenID Connect handler configured for SSOJet (authorization code + PKCE, nonce, strict ID token validation, data-protected cookie session, POST logout with antiforgery, safe return URLs) and webhook verification for HttpRequest.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IsPackable>true</IsPackable>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />
+    <!-- Lifts the transitive 10.0.2 from Microsoft.IdentityModel.Tokens (GHSA-jhxf-6qff-p2jg). -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
+    <ProjectReference Include="../SSOJet/SSOJet.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+    <InternalsVisibleTo Include="SSOJet.AspNetCore.Tests" />
+  </ItemGroup>
+</Project>
