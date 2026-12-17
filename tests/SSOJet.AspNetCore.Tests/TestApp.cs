@@ -110,9 +110,9 @@ public sealed class TestApp : IAsyncDisposable
     public Task<HttpResponseMessage> GetAsync(string url) => SendAsync(new HttpRequestMessage(HttpMethod.Get, url));
 
     /// <summary>Starts a login and returns the authorization request's parameters.</summary>
-    public async Task<Dictionary<string, string>> StartLoginAsync(string returnUrl = "/private")
+    public async Task<Dictionary<string, string>> StartLoginAsync(string returnTo = "/private")
     {
-        var response = await GetAsync("/auth/login?returnUrl=" + Uri.EscapeDataString(returnUrl));
+        var response = await GetAsync("/auth/login?returnTo=" + Uri.EscapeDataString(returnTo));
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         var location = response.Headers.Location!;
         Assert.Equal("https://idp.test/authorize", location.GetLeftPart(UriPartial.Path));
@@ -121,12 +121,12 @@ public sealed class TestApp : IAsyncDisposable
 
     /// <summary>Returns from the provider to the callback.</summary>
     public Task<HttpResponseMessage> CallbackAsync(string code, string state) =>
-        GetAsync($"/signin-ssojet?code={Uri.EscapeDataString(code)}&state={Uri.EscapeDataString(state)}");
+        GetAsync($"/auth/callback?code={Uri.EscapeDataString(code)}&state={Uri.EscapeDataString(state)}");
 
     /// <summary>Runs a full login; returns the callback response.</summary>
-    public async Task<HttpResponseMessage> LoginAsync(string returnUrl = "/private")
+    public async Task<HttpResponseMessage> LoginAsync(string returnTo = "/private")
     {
-        var authorize = await StartLoginAsync(returnUrl);
+        var authorize = await StartLoginAsync(returnTo);
         var code = Idp.Authorize(authorize);
         return await CallbackAsync(code, authorize["state"]);
     }

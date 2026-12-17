@@ -20,12 +20,9 @@ dotnet add package SSOJet              # Management API and webhooks only
 ```csharp
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddSSOJet(options =>
-{
-    options.Domain = builder.Configuration["SSOJet:Domain"]!;          // auth.example.com
-    options.ClientId = builder.Configuration["SSOJet:ClientId"]!;
-    options.ClientSecret = builder.Configuration["SSOJet:ClientSecret"]!;
-});
+// Reads SSOJET_DOMAIN, SSOJET_CLIENT_ID, SSOJET_CLIENT_SECRET and, when set,
+// SSOJET_REDIRECT_URI, SSOJET_POST_LOGOUT_REDIRECT_URI and SSOJET_ISSUER.
+builder.Services.AddSSOJet(builder.Configuration);
 builder.Services.AddAuthorization();
 
 // Required when running more than one instance: share and protect the key ring.
@@ -35,21 +32,47 @@ var app = builder.Build();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapSSOJetEndpoints();   // GET /auth/login?returnUrl=/path, POST /auth/logout
+app.MapSSOJetEndpoints();   // GET /auth/login?returnTo=/path, POST /auth/logout
 
 app.MapGet("/", (ClaimsPrincipal user) => $"Hello {user.Identity!.Name}").RequireAuthorization();
 app.Run();
 ```
 
-Register `https://<your-app>/signin-ssojet` as a redirect URI of the
-application in the SSOJet dashboard.
+Register `https://<your-app>/auth/callback` as a redirect URI of the
+application in the SSOJet dashboard (or set `SSOJET_REDIRECT_URI` to the exact
+URL when the app runs behind a proxy).
+
+`/auth/login` forwards `connection_id`, `connection`, `organization`,
+`login_hint` and `prompt` to SSOJet's authorization request, for example
+`/auth/login?organization=org_123&returnTo=/dashboard`; any other query
+parameter is ignored. `returnTo` must be a same-origin path; anything else
+becomes `/`.
+
+To set options in code instead, use the other overload:
+`builder.Services.AddSSOJet(options => { options.Domain = ...; })`, or pass
+both: `AddSSOJet(builder.Configuration, options => ...)`.
+
+| Environment variable | Option |
+|---|---|
+| `SSOJET_DOMAIN` | `Domain` |
+| `SSOJET_CLIENT_ID` | `ClientId` |
+| `SSOJET_CLIENT_SECRET` | `ClientSecret` |
+| `SSOJET_REDIRECT_URI` | `RedirectUri` |
+| `SSOJET_POST_LOGOUT_REDIRECT_URI` | `PostLogoutRedirectUri` |
+| `SSOJET_ISSUER` | `Issuer` |
+| `SSOJET_MANAGEMENT_CLIENT_ID`, `SSOJET_MANAGEMENT_CLIENT_SECRET` | `AddSSOJetManagement(builder.Configuration)` |
+| `SSOJET_WEBHOOK_SECRET` | `new WebhookVerifier(...)`, see below |
+
+The session is an ASP.NET Core cookie protected by Data Protection, so
+`SSOJET_SESSION_ENCRYPTION_KEY` is not used; configure the Data Protection
+key ring instead.
 
 Logout is a POST with an antiforgery token:
 
 ```html
 <form method="post" action="/auth/logout">
   @Html.AntiForgeryToken()  <!-- or <AntiforgeryToken /> in Blazor -->
-  <input type="hidden" name="returnUrl" value="/" />
+  <input type="hidden" name="returnTo" value="/" />
   <button>Sign out</button>
 </form>
 ```
@@ -62,7 +85,9 @@ OpenID Connect scheme (`SSOJet`) as the challenge scheme, so any
 |---|---|---|
 | `Domain`, `ClientId`, `ClientSecret` | required | |
 | `Issuer` | `https://{Domain}/` | set `https://{Domain}/v1/` for projects on the `/v1/` endpoints |
-| `CallbackPath` | `/signin-ssojet` | |
+| `CallbackPath` | `/auth/callback` | the path of `RedirectUri` when that is set |
+| `RedirectUri` | built from the request | full callback URL, for apps behind a proxy |
+| `PostLogoutRedirectUri` | `/` | where logout lands when no safe `returnTo` is given |
 | `Scopes` | `openid profile email` | add `offline_access` for a refresh token |
 | `SaveTokens` | `false` | store tokens in the cookie for `HttpContext.GetTokenAsync` |
 | `GetClaimsFromUserInfoEndpoint` | `false` | |
@@ -77,10 +102,9 @@ Use the handler's own options for anything else, for example
 ## Management API
 
 ```csharp
-builder.Services.AddSSOJetManagement(options =>
+// Reads SSOJET_MANAGEMENT_CLIENT_ID and SSOJET_MANAGEMENT_CLIENT_SECRET.
+builder.Services.AddSSOJetManagement(builder.Configuration, options =>
 {
-    options.ClientId = builder.Configuration["SSOJet:M2M:ClientId"]!;
-    options.ClientSecret = builder.Configuration["SSOJet:M2M:ClientSecret"]!;
     options.Retry.MaxRetries = 3; // retries are off by default
 });
 
@@ -121,7 +145,7 @@ only, after checking that the signed-in user may perform the action.
 ## Webhooks
 
 ```csharp
-var verifier = new WebhookVerifier(builder.Configuration["SSOJet:WebhookSecret"]!);
+var verifier = new WebhookVerifier(builder.Configuration["SSOJET_WEBHOOK_SECRET"]!);
 
 app.MapPost("/webhooks/ssojet", async (HttpRequest request) =>
 {

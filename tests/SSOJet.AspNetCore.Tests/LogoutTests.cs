@@ -4,7 +4,7 @@ namespace SSOJet.AspNetCore.Tests;
 
 public class LogoutTests
 {
-    private static async Task<HttpResponseMessage> PostLogoutAsync(TestApp app, string? token, string? field, string? returnUrl = null, Action<HttpRequestMessage>? headers = null)
+    private static async Task<HttpResponseMessage> PostLogoutAsync(TestApp app, string? token, string? field, string? returnTo = null, Action<HttpRequestMessage>? headers = null)
     {
         var form = new Dictionary<string, string>();
         if (token is not null)
@@ -12,9 +12,9 @@ public class LogoutTests
             form[field!] = token;
         }
 
-        if (returnUrl is not null)
+        if (returnTo is not null)
         {
-            form["returnUrl"] = returnUrl;
+            form["returnTo"] = returnTo;
         }
 
         var request = new HttpRequestMessage(HttpMethod.Post, "/auth/logout") { Content = new FormUrlEncodedContent(form) };
@@ -83,12 +83,12 @@ public class LogoutTests
     [Theory]
     [InlineData("https://evil.test/")]
     [InlineData("//evil.test")]
-    public async Task Logout_ignores_unsafe_return_urls(string returnUrl)
+    public async Task Logout_ignores_unsafe_return_urls(string returnTo)
     {
         await using var app = await TestApp.StartAsync();
         await app.LoginAsync();
         var (field, token) = await app.AntiforgeryAsync();
-        var response = await PostLogoutAsync(app, token, field, returnUrl, r => r.Headers.Add("Sec-Fetch-Site", "same-origin"));
+        var response = await PostLogoutAsync(app, token, field, returnTo, r => r.Headers.Add("Sec-Fetch-Site", "same-origin"));
         Assert.Equal("/", response.Headers.Location!.OriginalString);
     }
 

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
@@ -45,6 +46,24 @@ public static class SSOJetServiceCollectionExtensions
         // Runs after the handler's own post-configuration, which creates the backchannel.
         services.AddSingleton<IPostConfigureOptions<OpenIdConnectOptions>>(new IssuerCheckingPostConfigure(options));
         return builder;
+    }
+
+    /// <summary>
+    /// Adds SSOJet sign-in configured from the standard SSOJet settings in
+    /// <paramref name="configuration"/>, which in ASP.NET Core includes environment variables:
+    /// <c>SSOJET_DOMAIN</c>, <c>SSOJET_CLIENT_ID</c>, <c>SSOJET_CLIENT_SECRET</c> and, when set,
+    /// <c>SSOJET_REDIRECT_URI</c>, <c>SSOJET_POST_LOGOUT_REDIRECT_URI</c> and <c>SSOJET_ISSUER</c>.
+    /// <paramref name="configure"/> runs afterwards and can override any of them.
+    /// </summary>
+    /// <returns>The <see cref="AuthenticationBuilder"/>, to add more schemes.</returns>
+    public static AuthenticationBuilder AddSSOJet(this IServiceCollection services, IConfiguration configuration, Action<SSOJetOptions>? configure = null)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        return services.AddSSOJet(options =>
+        {
+            options.ApplyStandardConfiguration(configuration);
+            configure?.Invoke(options);
+        });
     }
 
     private static void ConfigureCookie(CookieAuthenticationOptions cookie, SSOJetOptions options)
@@ -129,6 +148,24 @@ public static class SSOJetServiceCollectionExtensions
 
         oidc.Events = new OpenIdConnectEvents
         {
+            OnRedirectToIdentityProvider = context =>
+            {
+                if (options.RedirectUri is { } redirectUri)
+                {
+                    context.ProtocolMessage.RedirectUri = redirectUri.AbsoluteUri;
+                }
+
+                // Only the allowlisted login parameters set by the login endpoint, never anything else.
+                foreach (var name in SSOJetDefaults.ForwardedLoginParameters)
+                {
+                    if (context.Properties.GetParameter<string>(name) is { Length: > 0 } value)
+                    {
+                        context.ProtocolMessage.SetParameter(name, value);
+                    }
+                }
+
+                return Task.CompletedTask;
+            },
             OnTokenValidated = context =>
             {
                 var token = context.SecurityToken;

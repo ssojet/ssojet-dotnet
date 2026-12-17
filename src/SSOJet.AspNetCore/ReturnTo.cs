@@ -1,7 +1,7 @@
 namespace SSOJet.AspNetCore;
 
 /// <summary>Validates post-login and post-logout redirect targets, so they cannot send users to another site.</summary>
-public static class ReturnUrl
+public static class ReturnTo
 {
     private const int MaxLength = 2048;
 

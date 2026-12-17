@@ -22,4 +22,8 @@ All notable changes to this project are documented here. The format follows
   Connect handler for SSOJet (code flow, PKCE S256, nonce, strict ID token
   validation, issuer-checked discovery) with a data-protected cookie session;
   `MapSSOJetEndpoints()` maps login and POST logout with antiforgery;
-  `ReturnUrl` validation; `HttpRequest.VerifySSOJetWebhookAsync`.
+  callback at `/auth/callback`; a same-origin `returnTo` parameter (`ReturnTo`
+  validation); login forwards `connection_id`, `connection`, `organization`,
+  `login_hint` and `prompt`; `AddSSOJet(IConfiguration)` and
+  `AddSSOJetManagement(IConfiguration)` read the standard `SSOJET_*`
+  environment variables; `HttpRequest.VerifySSOJetWebhookAsync`.

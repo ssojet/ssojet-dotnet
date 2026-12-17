@@ -16,5 +16,8 @@ public static class SSOJetDefaults
     public const string CookieName = "__Host-ssojet";
 
     /// <summary>The OpenID Connect callback path.</summary>
-    public const string CallbackPath = "/signin-ssojet";
+    public const string CallbackPath = "/auth/callback";
+
+    /// <summary>Query parameters of the login endpoint forwarded to the authorization request. Nothing else is.</summary>
+    internal static readonly string[] ForwardedLoginParameters = ["connection_id", "connection", "organization", "login_hint", "prompt"];
 }

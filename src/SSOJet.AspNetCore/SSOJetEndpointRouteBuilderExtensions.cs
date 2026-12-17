@@ -13,11 +13,14 @@ namespace Microsoft.AspNetCore.Builder;
 public static class SSOJetEndpointRouteBuilderExtensions
 {
     /// <summary>
-    /// Maps <c>GET {prefix}/login?returnUrl=/path</c>, which starts sign-in, and
-    /// <c>POST {prefix}/logout</c>, which ends the session. Logout requires an antiforgery token
+    /// Maps <c>GET {prefix}/login?returnTo=/path</c>, which starts sign-in, and
+    /// <c>POST {prefix}/logout</c>, which ends the session (form field or query parameter
+    /// <c>returnTo</c>). Login forwards <c>connection_id</c>, <c>connection</c>,
+    /// <c>organization</c>, <c>login_hint</c> and <c>prompt</c> to the authorization request and
+    /// drops every other query parameter. Logout requires an antiforgery token
     /// (render it with <c>@Html.AntiForgeryToken()</c>, the form tag helper or
     /// <c>&lt;AntiforgeryToken /&gt;</c>) and refuses cross-site requests. Both accept only
-    /// same-origin relative return URLs (see <see cref="ReturnUrl.IsSafe"/>).
+    /// same-origin relative return URLs (see <see cref="ReturnTo.IsSafe"/>).
     /// </summary>
     public static RouteGroupBuilder MapSSOJetEndpoints(this IEndpointRouteBuilder endpoints, string prefix = "/auth")
     {
@@ -30,9 +33,19 @@ public static class SSOJetEndpointRouteBuilderExtensions
 
     private static Task Login(HttpContext context)
     {
-        var returnUrl = ReturnUrl.OrDefault(context.Request.Query["returnUrl"].ToString());
+        var returnTo = ReturnTo.OrDefault(context.Request.Query["returnTo"].ToString());
         context.Response.Headers.CacheControl = "no-store";
-        return context.ChallengeAsync(SSOJetDefaults.AuthenticationScheme, new AuthenticationProperties { RedirectUri = returnUrl });
+        var properties = new AuthenticationProperties { RedirectUri = returnTo };
+        foreach (var name in SSOJetDefaults.ForwardedLoginParameters)
+        {
+            var value = context.Request.Query[name].ToString();
+            if (!string.IsNullOrEmpty(value))
+            {
+                properties.SetParameter(name, value);
+            }
+        }
+
+        return context.ChallengeAsync(SSOJetDefaults.AuthenticationScheme, properties);
     }
 
     private static async Task Logout(HttpContext context)
@@ -59,11 +72,17 @@ public static class SSOJetEndpointRouteBuilderExtensions
         if (context.Request.HasFormContentType)
         {
             var form = await context.Request.ReadFormAsync(context.RequestAborted).ConfigureAwait(false);
-            requested = form["returnUrl"].ToString();
+            requested = form["returnTo"].ToString();
         }
 
-        var returnUrl = ReturnUrl.OrDefault(requested);
+        if (string.IsNullOrEmpty(requested))
+        {
+            requested = context.Request.Query["returnTo"].ToString();
+        }
+
         var options = context.RequestServices.GetRequiredService<IOptions<SSOJetOptions>>().Value;
+        var fallback = options.PostLogoutRedirectUri?.AbsoluteUri ?? "/";
+        var returnUrl = ReturnTo.OrDefault(requested, fallback);
         var properties = new AuthenticationProperties { RedirectUri = returnUrl };
         if (options.EndSessionEndpoint is not null)
         {

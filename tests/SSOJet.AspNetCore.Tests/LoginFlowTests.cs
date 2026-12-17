@@ -18,7 +18,7 @@ public class LoginFlowTests
         Assert.Equal("code", q["response_type"]);
         // Query is the default response mode of the code flow, so it is not sent.
         Assert.Equal("query", q.GetValueOrDefault("response_mode", "query"));
-        Assert.Equal("https://app.test/signin-ssojet", q["redirect_uri"]);
+        Assert.Equal("https://app.test/auth/callback", q["redirect_uri"]);
         Assert.Equal("S256", q["code_challenge_method"]);
         Assert.Equal(43, q["code_challenge"].Length);
         Assert.Equal(["openid", "profile", "email"], q["scope"].Split(' '));
@@ -165,7 +165,7 @@ public class LoginFlowTests
     {
         await using var app = await TestApp.StartAsync();
         var q = await app.StartLoginAsync();
-        var response = await app.GetAsync($"/signin-ssojet?error=access_denied&error_description=secret%20details&state={Uri.EscapeDataString(q["state"])}");
+        var response = await app.GetAsync($"/auth/callback?error=access_denied&error_description=secret%20details&state={Uri.EscapeDataString(q["state"])}");
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.DoesNotContain("secret details", await response.Content.ReadAsStringAsync(Ct));
     }
@@ -197,7 +197,7 @@ public class LoginFlowTests
         var idp = await MockOidcProvider.StartAsync();
         idp.DiscoveryIssuer = "https://evil.test/";
         await using var app = await TestApp.StartAsync(idp: idp);
-        await Assert.ThrowsAnyAsync<Exception>(() => app.GetAsync("/auth/login?returnUrl=/"));
+        await Assert.ThrowsAnyAsync<Exception>(() => app.GetAsync("/auth/login?returnTo=/"));
     }
 
     [Fact]

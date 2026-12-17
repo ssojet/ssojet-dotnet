@@ -36,7 +36,7 @@ Before 1.0, only the latest release receives security fixes.
   are not stored in the cookie unless `SaveTokens` is set.
 - **Logout**: POST only, with an antiforgery token, and refused when the
   browser marks the request cross-site (`Sec-Fetch-Site`, `Origin`).
-- **Redirects**: `returnUrl` must be a same-origin relative path; `//host`,
+- **Redirects**: `returnTo` must be a same-origin relative path; `//host`,
   `/\host`, absolute URLs, control characters and percent-encoded variants
   are refused.
 - **Management API** (`SSOJet`): https only (http for loopback); every path

@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.Extensions.Configuration;
 
 namespace SSOJet.Management;
 
@@ -31,6 +32,26 @@ public sealed class SSOJetManagementOptions
 
     /// <summary>Prepended to the SDK's own <c>User-Agent</c>.</summary>
     public string? UserAgent { get; set; }
+
+    /// <summary>
+    /// Reads <c>SSOJET_MANAGEMENT_CLIENT_ID</c> and <c>SSOJET_MANAGEMENT_CLIENT_SECRET</c> from
+    /// <paramref name="configuration"/>. Unset values are left alone.
+    /// </summary>
+    public SSOJetManagementOptions ApplyStandardConfiguration(IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        if (configuration["SSOJET_MANAGEMENT_CLIENT_ID"] is { Length: > 0 } clientId)
+        {
+            ClientId = clientId;
+        }
+
+        if (configuration["SSOJET_MANAGEMENT_CLIENT_SECRET"] is { Length: > 0 } clientSecret)
+        {
+            ClientSecret = clientSecret;
+        }
+
+        return this;
+    }
 
     /// <summary>Redacts the client secret.</summary>
     public override string ToString() =>
