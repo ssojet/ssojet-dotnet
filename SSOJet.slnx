@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SSOJet/SSOJet.csproj" />
+    <Project Path="src/SSOJet.AspNetCore/SSOJet.AspNetCore.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SSOJet.Tests/SSOJet.Tests.csproj" />
+    <Project Path="tests/SSOJet.AspNetCore.Tests/SSOJet.AspNetCore.Tests.csproj" />
+  </Folder>
+</Solution>

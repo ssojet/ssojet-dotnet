@@ -1,0 +1,12 @@
+bin/
+obj/
+artifacts/
+TestResults/
+coverage/
+*.user
+*.suo
+.vs/
+.idea/
+.vscode/
+*.nupkg
+*.snupkg
