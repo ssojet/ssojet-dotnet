@@ -141,7 +141,7 @@ public class IdTokenValidationTests
             signedIn = (await app.LoginAsync()).Headers.Location?.OriginalString == "/private";
             if (!signedIn)
             {
-                await Task.Delay(50);
+                await Task.Delay(50, TestContext.Current.CancellationToken);
             }
         }
         Assert.True(signedIn, "the rotated key was never picked up");
