@@ -132,9 +132,19 @@ public class IdTokenValidationTests
 
         // The provider rotates to a new key and publishes it.
         app.Idp.Rotate("k2", publish: true);
-        var first = await app.LoginAsync();
-        var second = await app.LoginAsync();
-        Assert.Contains("/private", new[] { first.Headers.Location?.OriginalString, second.Headers.Location?.OriginalString });
+        // Microsoft.IdentityModel refreshes the keys in the background after an
+        // unknown kid, so the new key is picked up within a few attempts rather
+        // than on a fixed one. Retry briefly instead of racing that refresh.
+        var signedIn = false;
+        for (var i = 0; i < 20 && !signedIn; i++)
+        {
+            signedIn = (await app.LoginAsync()).Headers.Location?.OriginalString == "/private";
+            if (!signedIn)
+            {
+                await Task.Delay(50);
+            }
+        }
+        Assert.True(signedIn, "the rotated key was never picked up");
         Assert.Equal(2, app.Idp.JwksRequests);
 
         // An unknown key again, right after: no further fetch (rate-limited), and the token is refused.
